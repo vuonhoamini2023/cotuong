@@ -422,7 +422,7 @@
                     <label class="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">Chế độ thi đấu</label>
                     <div class="grid grid-cols-3 gap-1.5 bg-slate-900/90 p-1.5 rounded-xl border border-slate-700/80">
                         <button id="mode-pve" onclick="setGameMode('pve')" class="py-2 px-2 rounded-lg text-xs font-bold transition bg-emerald-600 text-white shadow">🤖 Đấu Máy</button>
-                        <button id="mode-pvp" class="py-2 px-2 rounded-lg text-xs font-bold transition text-slate-300">👥 2 Người</button>
+                        <button id="mode-pvp" onclick="setGameMode('pvp')" class="py-2 px-2 rounded-lg text-xs font-bold transition text-slate-300 hover:text-white hover:bg-slate-800">👥 2 Người</button>
                         <button id="mode-online" onclick="setGameMode('online')" class="py-2 px-2 rounded-lg text-xs font-bold transition text-sky-300 hover:text-white hover:bg-slate-800 border border-sky-500/30 flex items-center justify-center gap-1">
                             <span>🌐 Phòng Online</span>
                             <span id="lobby-count-badge" class="hidden px-1.5 py-0.2 rounded-full bg-amber-400 text-slate-950 text-[10px] font-black leading-tight">0</span>
@@ -1140,7 +1140,7 @@
 
         async function executeMove(move) {
             if (isMoveIllegalByTripleCheck(board, move, turn)) {
-                showToast('Luật cờ tướng: Không được phép chiếu tướng liên tục 3 lần!');
+                showToast('Sai luật chiếu 3 lần liên tiếp !');
                 selectedSquare = null;
                 legalMovesForSelected = [];
                 renderBoard();
@@ -1245,15 +1245,23 @@
             if (gameMode === 'pve' && turn !== playerColor) return;
             if (gameMode === 'online' && turn !== myOnlineColor) { showToast('Chưa tới lượt đi của bạn!'); return; }
             initAudio();
-            const matchingMove = legalMovesForSelected.find(m => m.to.r === r && m.to.c === c);                      
+            let matchingMove = legalMovesForSelected.find(m => m.to.r === r && m.to.c === c);
+            if (!matchingMove && selectedSquare) {
+                const rawMoves = getAllLegalMoves(board, turn, { checkTriple: false })
+                    .filter(m => m.from.r === selectedSquare.r && m.from.c === selectedSquare.c);
+                matchingMove = rawMoves.find(m => m.to.r === r && m.to.c === c);
+            }
             if (matchingMove) {
-    if (isMoveIllegalByTripleCheck(board, matchingMove, turn)) {
-        showToast('Không được phép chiếu tướng liên tục 3 lần!');
-        return;
-    }
-    executeMove(matchingMove);
-    return;
-}
+                if (isMoveIllegalByTripleCheck(board, matchingMove, turn)) {
+                    showToast('Sai luật chiếu 3 lần liên tiếp !');
+                    selectedSquare = null;
+                    legalMovesForSelected = [];
+                    renderBoard();
+                    return;
+                }
+                executeMove(matchingMove);
+                return;
+            }
             const clickedPiece = board[r][c];
             if (clickedPiece && getPieceColor(clickedPiece) === turn) {
                 if (selectedSquare && selectedSquare.r === r && selectedSquare.c === c) { selectedSquare = null; legalMovesForSelected = []; }
@@ -1329,7 +1337,20 @@
             }
         }
         function renderAll() { renderBoard(); renderCapturedAndMaterial(); renderHistory(); updateStatusUI(); updateClockUI(); }
-        function showToast(msg) { const t = document.getElementById('toast-msg'); t.textContent = msg; t.classList.remove('opacity-0'); setTimeout(() => t.classList.add('opacity-0'), 2600); }
+        let toastTimer = null;
+        function showToast(msg) {
+            const t = document.getElementById('toast-msg');
+            if (!t) return;
+            t.textContent = msg;
+            t.classList.remove('opacity-0', 'hidden');
+            t.style.opacity = '1';
+            t.style.zIndex = '9999';
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                t.style.opacity = '0';
+                t.classList.add('opacity-0');
+            }, 2600);
+        }
         async function handleNewGameButton() {
             if (gameMode === 'online' && currentRoomId) {
                 const nextStatus = isWaitingOpponent ? 'waiting' : 'playing';
