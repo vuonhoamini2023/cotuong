@@ -1,9 +1,12 @@
-const path = require('path');
+﻿const path = require('path');
 const http = require('http');
 const express = require('express');
 const { Server } = require('socket.io');
 
 const app = express();
+app.get('/health', (req, res) => {
+  res.status(200).send('OK');
+});
 const server = http.createServer(app);
 const io = new Server(server, {
   cors: { origin: '*' }
@@ -11,13 +14,11 @@ const io = new Server(server, {
 
 const PORT = process.env.PORT || 3000;
 const publicDir = path.join(__dirname, 'public');
-
 // Phục vụ toàn bộ file tĩnh trong thư mục public (bao gồm index.html)
 app.use(express.static(publicDir));
 app.get('/', (req, res) => {
   res.sendFile(path.join(publicDir, 'index.html'));
 });
-
 // Quản lý phòng trực tuyến trên server
 const rooms = new Map();        // roomCode -> roomState
 const socketToRoom = new Map(); // socket.id -> { roomCode, role: 'host' | 'guest' | 'spectator' }
