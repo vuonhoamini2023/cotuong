@@ -215,12 +215,11 @@
             display: grid; place-items: center; width: 17px; height: 17px;
             border-radius: 50%; background: #1877f2; color: #fff; font-weight: 800; line-height: 1;
         }
-    </style>
+    </style>   
    </head>
-<body class="min-h-screen flex flex-col items-center justify-start pt-1.5 pb-3 px-2 sm:pt-2 sm:px-4 lg:pt-2.5 lg:px-5">
-    <header class="w-full max-w-7xl flex flex-wrap items-center justify-between gap-2 mb-2 px-1">
-        <div class="brand-container">
-            <div class="logo-wrapper" role="img" aria-label="WG War Game Logo">
+<body class="min-h-screen flex flex-col items-center justify-start pt-1.5 pb-3 px-2 sm:pt-2 sm:px-4 lg:pt-2.5 lg:px-5"><header class="w-full max-w-7xl flex flex-wrap items-center justify-between gap-2 mb-2 px-1">
+    <div class="brand-container">
+      <div class="logo-wrapper" role="img" aria-label="WG War Game Logo">
                 <div class="logo-badge">
                     <svg class="bg-scenery" viewBox="0 0 200 200" shape-rendering="geometricPrecision" xmlns="http://www.w3.org/2000/svg">
                         <polygon points="0,112 28,48 68,94 104,52 148,94 200,44 200,130 0,130" fill="#475569" opacity="0.5"/>
@@ -365,8 +364,8 @@
                         <line x1="350" y1="750" x2="550" y2="950"/>
                         <line x1="550" y1="750" x2="350" y2="950"/>
                     </g>
-                    <text x="250" y="518" text-anchor="middle" fill="#5c2808" font-size="48" font-weight="900" font-family="'Noto Serif TC','KaiTi',serif" opacity="0.82">楚 河</text>
-                    <text x="650" y="518" text-anchor="middle" fill="#5c2808" font-size="48" font-weight="900" font-family="'Noto Serif TC','KaiTi',serif" opacity="0.82">漢 界</text>
+                    <text x="300" y="518" text-anchor="middle" fill="#5c2808" font-size="48" font-weight="900" font-family="'Noto Serif TC','KaiTi',serif" opacity="0.82">Cờ tướng online</text>
+                    <text x="650" y="518" text-anchor="middle" fill="#5c2808" font-size="48" font-weight="900" font-family="'Noto Serif TC','KaiTi',serif" opacity="0.82">V 1.0</text>
                 </svg>
                 <div id="xq-board" class="xiangqi-grid"></div>
                 <div id="draw-offer-modal" class="hidden absolute inset-0 bg-slate-950/75 backdrop-blur-xs z-30 flex items-center justify-center p-4">
@@ -422,7 +421,7 @@
                     <label class="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">Chế độ thi đấu</label>
                     <div class="grid grid-cols-3 gap-1.5 bg-slate-900/90 p-1.5 rounded-xl border border-slate-700/80">
                         <button id="mode-pve" onclick="setGameMode('pve')" class="py-2 px-2 rounded-lg text-xs font-bold transition bg-emerald-600 text-white shadow">🤖 Đấu Máy</button>
-                        <button id="mode-pvp" onclick="setGameMode('pvp')" class="py-2 px-2 rounded-lg text-xs font-bold transition text-slate-300 hover:text-white hover:bg-slate-800">👥 2 Người</button>
+                        <button id="mode-pvp" class="py-2 px-2 rounded-lg text-xs font-bold transition text-slate-300 ">👥 2 Người</button>
                         <button id="mode-online" onclick="setGameMode('online')" class="py-2 px-2 rounded-lg text-xs font-bold transition text-sky-300 hover:text-white hover:bg-slate-800 border border-sky-500/30 flex items-center justify-center gap-1">
                             <span>🌐 Phòng Online</span>
                             <span id="lobby-count-badge" class="hidden px-1.5 py-0.2 rounded-full bg-amber-400 text-slate-950 text-[10px] font-black leading-tight">0</span>
