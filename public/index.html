@@ -884,10 +884,9 @@
                         localRoomState.guestId = msg.guestId; localRoomState.status = 'playing'; localRoomState.updatedAt = Date.now();
                         localRoomState.chatMessages = [...(localRoomState.chatMessages || []), { id: 'sys_' + Date.now(), senderId: 'system', senderRole: 'system', text: '🎉 Kỳ thủ đối phương đã vào bàn! Chúc hai bạn có một ván cờ hay.', ts: Date.now() }];
                         unpublishOpenRoom(roomCode); reportPlayingRoomStatus(roomCode, true);
-                        bcChannel.postMessage({ type: 'SYNC_STATE', state: localRoomState }); applyRemoteRoomState(localRoomState);
-                        
-                      //  showToast('🎉 Đối thủ vừa kích vào phòng! Trận đấu bắt đầu!');
-                      VoiceAlert.speak("Đối thủ vừa kích vào phòng! Trận đấu bắt đầu");
+                        bcChannel.postMessage({ type: 'SYNC_STATE', state: localRoomState }); applyRemoteRoomState(localRoomState);                        
+                       showToast('Đối thủ vừa kích vào phòng! Trận đấu bắt đầu!');
+                     // VoiceAlert.speak("Đối thủ vừa kích vào phòng! Trận đấu bắt đầu");
                       
                     } else if (msg.type === 'CHAT_APPEND' && msg.message && localRoomState) appendIncomingChatLocal(msg.message);
                     else if (msg.type === 'SYNC_STATE' && msg.state) { localRoomState = msg.state; applyRemoteRoomState(localRoomState); }
@@ -908,7 +907,7 @@
                 const guestColor = state.hostColor === 'r' ? 'b' : 'r';
                 unpublishOpenRoom(roomCode); reportPlayingRoomStatus(roomCode, true);
                 enterOnlineRoomSession(roomCode, guestColor, false, 'LOCAL SYNC'); applyRemoteRoomState(state);
-                showToast(`🎉 Đã vào phòng ${roomCode}! Trận đấu bắt đầu!`);
+                showToast(` Đã vào phòng ${roomCode}! Trận đấu bắt đầu!`);
                 VoiceAlert.speak("Đã vào phòng Trận đấu bắt đầu");
             };
             if ('BroadcastChannel' in window) {
@@ -998,7 +997,7 @@
             document.getElementById('online-active-view').classList.add('hidden'); document.getElementById('online-lobby-view').classList.remove('hidden');
             document.getElementById('top-online-badge').classList.add('hidden'); updatePlayingRoomsStats(); initBoardState(); 
             showToast('Đã rời khỏi phòng trực tuyến.');
-           VoiceAlert.speak("Đã rời khỏi phòng trực tuyến");
+           //VoiceAlert.speak("Đã rời khỏi phòng trực tuyến");
         }
         async function offerDrawOnline() { if (!currentRoomId || isGameOver || isWaitingOpponent) return; await pushRoomUpdate({ drawOfferBy: myOnlineColor }); showToast('Đã gửi lời đề nghị hòa tới đối thủ...'); }
         async function respondDrawOffer(accepted) {
@@ -1531,5 +1530,6 @@
     VoiceAlert.unlock();
   }, { passive: true });
 </script>
+ <script src="https://docnoidung.onrender.com/news-tts-embed.js" data-api-base="https://docnoidung.onrender.com" defer></script>
 </body>
 </html>
