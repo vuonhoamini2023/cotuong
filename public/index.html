@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
@@ -970,7 +970,7 @@
             if (data.status === 'playing') startClock();
             updatePlayingRoomsStats();
         }
-        updatePlayerHeaders(); renderAll();
+        updatePlayerHeaders(); syncVoicePluginState(); renderAll();
     }
     function appendIncomingChatLocal(msgObj) {
         if (!msgObj || !msgObj.id || chatMessages.some(m => m.id === msgObj.id)) return;
@@ -1009,7 +1009,7 @@
         if (leavingRoomCode) reportPlayingRoomStatus(leavingRoomCode, false);
         cleanupP2P(); currentRoomId = null; myOnlineColor = null; isRoomHost = false; isWaitingOpponent = false; chatMessages = [];
         document.getElementById('online-active-view').classList.add('hidden'); document.getElementById('online-lobby-view').classList.remove('hidden');
-        document.getElementById('top-online-badge').classList.add('hidden'); updatePlayingRoomsStats(); initBoardState(); 
+        document.getElementById('top-online-badge').classList.add('hidden'); updatePlayingRoomsStats(); syncVoicePluginState(); initBoardState(); 
         showToast('Đã rời khỏi phòng trực tuyến.');
        //VoiceAlert.speak("Đã rời khỏi phòng trực tuyến");
     }
@@ -1368,7 +1368,32 @@
             bottomName.textContent = gameMode === 'pve' ? (playerColor === 'r' ? 'Máy AI (Đen)' : 'Bạn (Đen)') : (gameMode === 'online' ? (myOnlineColor === 'r' ? 'Đối thủ (Đen)' : 'Bạn (Đen)') : 'Kỳ thủ 2 (Đen)');
         }
     }
-    function renderAll() { renderBoard(); renderCapturedAndMaterial(); renderHistory(); updateStatusUI(); updateClockUI(); }
+    function isSpectatorMode() {
+        const params = new URLSearchParams(window.location.search);
+        return window.IS_SPECTATOR === true || params.get('spectator') === '1' || params.get('role') === 'spectator';
+    }
+    function syncVoicePluginState() {
+        const vp = window.VoicePlugin;
+        if (!vp || typeof vp.setContext !== 'function') return;
+        const inActiveMatch =
+            gameMode === 'online' &&
+            Boolean(currentRoomId) &&
+            !isWaitingOpponent &&
+            !isGameOver &&
+            !isSpectatorMode() &&
+            (myOnlineColor === 'r' || myOnlineColor === 'b');
+        if (!inActiveMatch) {
+            if (typeof vp.hide === 'function') vp.hide();
+            else vp.setContext({ roomId: '', role: 'spectator', inMatch: false });
+            return;
+        }
+        vp.setContext({
+            roomId: currentRoomId,
+            role: myOnlineColor === 'b' ? 'black' : 'red',
+            inMatch: true
+        });
+    }
+    function renderAll() { renderBoard(); renderCapturedAndMaterial(); renderHistory(); updateStatusUI(); updateClockUI(); syncVoicePluginState(); }
     let toastTimer = null;
     function showToast(msg) {
         if (typeof VoiceAlert !== 'undefined' && VoiceAlert && typeof VoiceAlert.speak === 'function') {
@@ -1438,12 +1463,12 @@
         document.getElementById('mode-online').className = mode === 'online' ? 'py-2 px-2 rounded-lg text-xs font-bold transition bg-sky-600 text-white shadow flex items-center justify-center gap-1' : 'py-2 px-2 rounded-lg text-xs font-bold transition text-sky-300 hover:text-white hover:bg-slate-800 border border-sky-500/30 flex items-center justify-center gap-1';
         if (mode === 'online') {
             document.getElementById('offline-settings').classList.add('hidden'); document.getElementById('online-panel').classList.remove('hidden');
-            if (!currentRoomId) { isWaitingOpponent = true; syncRoomsFromLocalStorage(); } updatePlayingRoomsStats(); stopCheckAlarm(); renderAll();
+            if (!currentRoomId) { isWaitingOpponent = true; syncRoomsFromLocalStorage(); } updatePlayingRoomsStats(); syncVoicePluginState(); stopCheckAlarm(); renderAll();
         } else {
             document.getElementById('online-panel').classList.add('hidden'); document.getElementById('offline-settings').classList.remove('hidden'); isWaitingOpponent = false;
             if (mode === 'pve') { document.getElementById('pve-color-box').classList.remove('hidden'); document.getElementById('pve-diff-box').classList.remove('hidden'); isFlipped = (playerColor === 'b'); }
             else { document.getElementById('pve-color-box').classList.add('hidden'); document.getElementById('pve-diff-box').classList.add('hidden'); isFlipped = false; }
-            selectedTimeSeconds = parseInt(document.getElementById('offline-time-select').value, 10); initBoardState();
+            selectedTimeSeconds = parseInt(document.getElementById('offline-time-select').value, 10); syncVoicePluginState(); initBoardState();
         }
     }
     function changeOfflineTime() { selectedTimeSeconds = parseInt(document.getElementById('offline-time-select').value, 10); initBoardState(); showToast(`Thời gian chờ đi quân: ${selectedTimeSeconds === 0 ? 'Không giới hạn' : (selectedTimeSeconds / 60) + ' phút / lượt'}`); }
@@ -1455,10 +1480,11 @@
         document.getElementById('gameover-icon').textContent = icon; document.getElementById('gameover-title').textContent = title;
         document.getElementById('gameover-desc').textContent = desc; document.getElementById('gameover-modal').classList.remove('hidden');
         showToast(`${title} ${desc}`);
+        syncVoicePluginState();
         updateStatusUI();
     }
     function closeGameOverModal() { document.getElementById('gameover-modal').classList.add('hidden'); }
-    function init() { initBoardState(); initLobbyDiscovery(); setGameMode('online'); updatePlayingRoomsStats(); }
+    function init() { initBoardState(); initLobbyDiscovery(); setGameMode('online'); updatePlayingRoomsStats(); syncVoicePluginState(); }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 </script>
 <!-- Kết nối Socket.IO cho chế độ Online qua mạng LAN/Internet -->
