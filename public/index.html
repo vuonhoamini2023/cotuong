@@ -1391,7 +1391,14 @@
             window.MicPlugin
         ];
         for (const c of candidates) {
-            if (c && (typeof c.setContext === 'function' || typeof c.show === 'function' || typeof c.mount === 'function' || typeof c.init === 'function')) {
+            if (c && (
+                typeof c.setRole === 'function' ||
+                typeof c.setRoom === 'function' ||
+                typeof c.setContext === 'function' ||
+                typeof c.show === 'function' ||
+                typeof c.mount === 'function' ||
+                typeof c.init === 'function'
+            )) {
                 return c;
             }
         }
@@ -1443,6 +1450,7 @@
         if (!inActiveMatch) {
             setVoicePluginDomVisibility(false);
             if (vp) {
+                if (typeof vp.setRole === 'function') vp.setRole('none');
                 if (typeof vp.hide === 'function') vp.hide();
                 if (typeof vp.setContext === 'function') {
                     vp.setContext({
@@ -1486,6 +1494,8 @@
             players: 2
         };
 
+        if (typeof vp.setRoom === 'function') vp.setRoom(roomId);
+        if (typeof vp.setRole === 'function') vp.setRole(role);
         if (typeof vp.setContext === 'function') vp.setContext(ctx);
         if (typeof vp.show === 'function') vp.show(ctx);
         else if (typeof vp.mount === 'function') vp.mount(ctx);
