@@ -152,6 +152,17 @@
         /* Cho phép người dùng bôi đen và chọn văn bản bên trong các ô nhập liệu (input) */
         input { user-select: text; }
 
+        /* Ẩn hoàn toàn nút mic trên trang chính / phòng chờ / khán giả / hết ván */
+        body:not(.voice-match-active) #voice-plugin,
+        body:not(.voice-match-active) #voice-plugin-ui,
+        body:not(.voice-match-active) #voice-plugin-root,
+        body:not(.voice-match-active) #voice-chat-widget,
+        body:not(.voice-match-active) [data-voice-plugin],
+        body:not(.voice-match-active) [id*="voice-plugin"]:not(#voice-plugin-script),
+        body:not(.voice-match-active) [class*="voice-plugin"] {
+            display: none !important;
+        }
+
     </style>
     <style>
         .brand-container { display: inline-flex; align-items: center; gap: 8px; user-select: none; }
@@ -421,7 +432,7 @@
                 <label class="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">Chế độ thi đấu</label>
                 <div class="grid grid-cols-3 gap-1.5 bg-slate-900/90 p-1.5 rounded-xl border border-slate-700/80">
                     <button id="mode-pve" onclick="setGameMode('pve')" class="py-2 px-2 rounded-lg text-xs font-bold transition bg-emerald-600 text-white shadow">🤖 Đấu Máy</button>
-                    <button id="mode-pvp" class="py-2 px-2 rounded-lg text-xs font-bold transition text-slate-300 ">👥 2 Người</button>
+                    <button id="mode-pvp" onclick="setGameMode('pvp')" class="py-2 px-2 rounded-lg text-xs font-bold transition text-slate-300 ">👥 2 Người</button>
                     <button id="mode-online" onclick="setGameMode('online')" class="py-2 px-2 rounded-lg text-xs font-bold transition text-sky-300 hover:text-white hover:bg-slate-800 border border-sky-500/30 flex items-center justify-center gap-1">
                         <span>🌐 Phòng Online</span>
                         <span id="lobby-count-badge" class="hidden px-1.5 py-0.2 rounded-full bg-amber-400 text-slate-950 text-[10px] font-black leading-tight">0</span>
@@ -1372,26 +1383,112 @@
         const params = new URLSearchParams(window.location.search);
         return window.IS_SPECTATOR === true || params.get('spectator') === '1' || params.get('role') === 'spectator';
     }
+    function getVoicePluginApi() {
+        const candidates = [
+            window.VoicePlugin,
+            window.voicePlugin,
+            window.VoiceChatPlugin,
+            window.MicPlugin
+        ];
+        for (const c of candidates) {
+            if (c && (typeof c.setContext === 'function' || typeof c.show === 'function' || typeof c.mount === 'function' || typeof c.init === 'function')) {
+                return c;
+            }
+        }
+        return null;
+    }
+
+    function setVoicePluginDomVisibility(visible) {
+        const selectors = [
+            '#voice-plugin',
+            '#voice-plugin-ui',
+            '#voice-plugin-root',
+            '#voice-chat-widget',
+            '[data-voice-plugin]',
+            '[id*="voice-plugin"]',
+            '[class*="voice-plugin"]'
+        ];
+        const scriptEl = document.getElementById('voice-plugin-script');
+        for (const sel of selectors) {
+            document.querySelectorAll(sel).forEach((el) => {
+                if (el === scriptEl || el.tagName === 'SCRIPT') return;
+                el.style.display = visible ? '' : 'none';
+                el.classList.toggle('hidden', !visible);
+            });
+        }
+    }
+
+    let voicePluginRetryTimer = null;
+
     function syncVoicePluginState() {
-        const vp = window.VoicePlugin;
-        if (!vp || typeof vp.setContext !== 'function') return;
-        const inActiveMatch =
+        const vp = getVoicePluginApi();
+        const isOnlineMatch =
             gameMode === 'online' &&
             Boolean(currentRoomId) &&
             !isWaitingOpponent &&
             !isGameOver &&
             !isSpectatorMode() &&
             (myOnlineColor === 'r' || myOnlineColor === 'b');
+
+        const isLocalPvpMatch =
+            gameMode === 'pvp' &&
+            !isGameOver &&
+            !isSpectatorMode();
+
+        const inActiveMatch = isOnlineMatch || isLocalPvpMatch;
+
+        // Khóa ẩn bằng CSS ở trang chính / phòng chờ / khán giả / hết ván
+        document.body.classList.toggle('voice-match-active', inActiveMatch);
+
         if (!inActiveMatch) {
-            if (typeof vp.hide === 'function') vp.hide();
-            else vp.setContext({ roomId: '', role: 'spectator', inMatch: false });
+            setVoicePluginDomVisibility(false);
+            if (vp) {
+                if (typeof vp.hide === 'function') vp.hide();
+                if (typeof vp.setContext === 'function') {
+                    vp.setContext({
+                        roomId: '',
+                        role: 'spectator',
+                        inMatch: false,
+                        mode: gameMode
+                    });
+                }
+            }
             return;
         }
-        vp.setContext({
-            roomId: currentRoomId,
-            role: myOnlineColor === 'b' ? 'black' : 'red',
-            inMatch: true
-        });
+
+        const roomId = isOnlineMatch ? currentRoomId : 'pvp-local';
+        const role = isOnlineMatch
+            ? (myOnlineColor === 'b' ? 'black' : 'red')
+            : (turn === 'b' ? 'black' : 'red');
+
+        setVoicePluginDomVisibility(true);
+
+        if (!vp) {
+            if (!voicePluginRetryTimer) {
+                let retries = 0;
+                voicePluginRetryTimer = setInterval(() => {
+                    retries++;
+                    if (getVoicePluginApi() || retries >= 20) {
+                        clearInterval(voicePluginRetryTimer);
+                        voicePluginRetryTimer = null;
+                        if (getVoicePluginApi()) syncVoicePluginState();
+                    }
+                }, 250);
+            }
+            return;
+        }
+
+        const ctx = {
+            roomId,
+            role,
+            inMatch: true,
+            mode: gameMode,
+            players: 2
+        };
+
+        if (typeof vp.setContext === 'function') vp.setContext(ctx);
+        if (typeof vp.show === 'function') vp.show(ctx);
+        else if (typeof vp.mount === 'function') vp.mount(ctx);
     }
     function renderAll() { renderBoard(); renderCapturedAndMaterial(); renderHistory(); updateStatusUI(); updateClockUI(); syncVoicePluginState(); }
     let toastTimer = null;
@@ -1491,6 +1588,6 @@
     <script src="/socket.io/socket.io.js"></script>
     <script src="/socket-client.js"></script>   
  <script src="https://plugincotuong.onrender.com/plugin.js"></script>
- <script id="voice-plugin-script" src="https://docnoidung-1.onrender.com/voice-plugin.js"></script>
+ <script id="voice-plugin-script" src="https://docnoidung-1.onrender.com/voice-plugin.js" data-role="none"></script>
 </body>
 </html>
